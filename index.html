@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Lengkap Kabupaten Ende - NTT</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #1e3c72;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .stat-box strong {
+            display: block;
+            font-size: 1.3em;
+            margin-top: 5px;
+        }
+
+        .main-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 20px auto;
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            max-height: calc(100vh - 240px);
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .sidebar-section {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .sidebar-section:last-child {
+            border-bottom: none;
+        }
+
+        .sidebar-title {
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .location-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .location-item {
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 0.85em;
+            margin-bottom: 4px;
+            background: #f7fafc;
+            transition: all 0.2s;
+        }
+
+        .location-item:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .filter-group {
+            margin: 8px 0;
+        }
+
+        .filter-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+
+        .filter-checkbox input {
+            cursor: pointer;
+        }
+
+        .map-wrapper {
+            flex: 1;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+        }
+
+        #map {
+            height: calc(100vh - 240px);
+            width: 100%;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-btn {
+            background: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+
+        .control-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            left: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            font-size: 0.85em;
+        }
+
+        .legend-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #1e3c72;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 5px 0;
+        }
+
+        .legend-icon {
+            font-size: 1.2em;
+        }
+
+        @media (max-width: 1024px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                max-height: 300px;
+            }
+            
+            #map {
+                height: 500px;
+            }
+        }
+
+        .leaflet-popup-content {
+            margin: 10px;
+        }
+
+        .popup-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .popup-info {
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>🗺️ Peta Lengkap Kabupaten Ende</h1>
+            <p style="color: #4a5568; margin-top: 5px;">Nusa Tenggara Timur, Indonesia</p>
+            <div class="stats">
+                <div class="stat-box">
+                    <span>Kecamatan</span>
+                    <strong>21</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Kelurahan</span>
+                    <strong>23</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Desa</span>
+                    <strong>255</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Luas Wilayah</span>
+                    <strong>2,046.50 km²</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">🔍 Pencarian Lokasi</div>
+                <input type="text" class="search-box" id="searchInput" placeholder="Cari kecamatan, desa, atau lokasi...">
+                <div id="searchResults" class="location-list"></div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">📍 Filter Tampilan</div>
+                <div class="filter-group">
+                    <label class="filter-checkbox">
+                        <input type="checkbox" id="showKecamatan" checked>
+                        <span>Tampilkan Kecamatan</span>
+                    </label>
+                    <label class="filter-checkbox">
+                        <input type="checkbox" id="showDesa" checked>
+                        <span>Tampilkan Desa Utama</span>
+                    </label>
+                    <label class="filter-checkbox">
+                        <input type="checkbox" id="showFasilitas" checked>
+                        <span>Tampilkan Fasilitas Umum</span>
+                    </label>
+                    <label class="filter-checkbox">
+                        <input type="checkbox" id="showWisata" checked>
+                        <span>Tampilkan Objek Wisata</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">🏘️ Daftar Kecamatan</div>
+                <div id="kecamatanList" class="location-list"></div>
+            </div>
+        </div>
+
+        <div class="map-wrapper">
+            <div class="map-controls">
+                <button class="control-btn" onclick="resetView()">🏠 Reset</button>
+                <button class="control-btn" onclick="toggleLayer()">🗺️ Layer</button>
+                <button class="control-btn" onclick="toggleTraffic()">🚗 Jalan</button>
+            </div>
+            
+            <div class="legend">
+                <div class="legend-title">Legenda</div>
+                <div class="legend-item">
+                    <span class="legend-icon">🏛️</span>
+                    <span>Pusat Kecamatan</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-icon">🏘️</span>
+                    <span>Desa/Kelurahan</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-icon">🏥</span>
+                    <span>Fasilitas Kesehatan</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-icon">🏖️</span>
+                    <span>Objek Wisata</span>
+                </div>
+            </div>
+            
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <footer style="text-align: center; color: white; padding: 20px; margin-top: 20px;">
+        <p>©Peta Kabupaten Ende Data dari OpenStreetMap| Design By Rijald D. Elimanafe</p>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        const endeCenter = [-8.8432, 121.6617];
+        const map = L.map('map').setView(endeCenter, 10);
+
+        const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        });
+
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 19
+        });
+
+        let currentLayer = streetLayer;
+        currentLayer.addTo(map);
+
+        // Data 21 Kecamatan dengan koordinat
+        const kecamatanData = [
+            { name: "Ende", coords: [-8.8432, 121.6617], desa: ["Paupire", "Wolowona", "Roworena", "Mautapaga", "Potulando"], icon: "🏛️" },
+            { name: "Ende Selatan", coords: [-8.8650, 121.6500], desa: ["Rewarangga Selatan", "Onekore", "Kotabaru", "Tanjung Sari"], icon: "🏛️" },
+            { name: "Ende Tengah", coords: [-8.8350, 121.6550], desa: ["Rukun Lima", "Kelimutu", "Paupanda", "Potulando"], icon: "🏛️" },
+            { name: "Ende Timur", coords: [-8.8300, 121.6800], desa: ["Tetandara", "Rokirama", "Randoria"], icon: "🏛️" },
+            { name: "Ende Utara", coords: [-8.8200, 121.6600], desa: ["Wolotolo", "Nuamuri", "Nangamboa"], icon: "🏛️" },
+            { name: "Ndona", coords: [-8.7500, 121.6200], desa: ["Ndona", "Nggela", "Randotonda", "Ndetundora"], icon: "🏛️" },
+            { name: "Nangapanda", coords: [-8.7300, 121.7100], desa: ["Nangapanda", "Detusoko", "Randoria", "Raramusi"], icon: "🏛️" },
+            { name: "Detusoko", coords: [-8.6800, 121.7500], desa: ["Detusoko", "Robo Ate", "Nunusaku", "Nduaria"], icon: "🏛️" },
+            { name: "Wolowaru", coords: [-8.6200, 121.7800], desa: ["Wolowaru", "Nggongi", "Randotonda"], icon: "🏛️" },
+            { name: "Wolojita", coords: [-8.6500, 121.7300], desa: ["Wolojita", "Nggongi Satu", "Nggongi Dua"], icon: "🏛️" },
+            { name: "Detukeli", coords: [-8.7000, 121.6800], desa: ["Detukeli", "Randotonda", "Ndetundora"], icon: "🏛️" },
+            { name: "Kelimutu", coords: [-8.7667, 121.8167], desa: ["Moni", "Koanara", "Woloara", "Pemo"], icon: "🏛️" },
+            { name: "Ndona Timur", coords: [-8.7400, 121.6500], desa: ["Ndetundora", "Wologai", "Randotonda"], icon: "🏛️" },
+            { name: "Maurole", coords: [-8.9000, 121.5500], desa: ["Maurole", "Detumasa", "Nangalimang"], icon: "🏛️" },
+            { name: "Kota Baru", coords: [-8.8700, 121.6400], desa: ["Kotabaru", "Onekore", "Tanjungsari"], icon: "🏛️" },
+            { name: "Pulau Ende", coords: [-8.8500, 121.5800], desa: ["Pulau Ende", "Nuaone", "Wolotopo"], icon: "🏛️" },
+            { name: "Maukaro", coords: [-8.8800, 121.7200], desa: ["Maukaro", "Nangapanda Timur", "Kotaratu"], icon: "🏛️" },
+            { name: "Lio Timur", coords: [-8.7800, 121.7800], desa: ["Nggongi", "Woloara", "Detukeli"], icon: "🏛️" },
+            { name: "Lepembusu Kelisoke", coords: [-8.8900, 121.5200], desa: ["Lepembusu", "Kelisoke", "Nangamese"], icon: "🏛️" },
+            { name: "Wewaria", coords: [-8.7200, 121.6000], desa: ["Wewaria", "Ndona Timur", "Wologai"], icon: "🏛️" },
+            { name: "Ndori", coords: [-8.6800, 121.6200], desa: ["Ndori", "Randotonda", "Ndetundora"], icon: "🏛️" }
+        ];
+
+        // Fasilitas Umum
+        const fasilitasData = [
+            { name: "RSUD Ende", coords: [-8.8445, 121.6625], type: "🏥", desc: "Rumah Sakit Umum Daerah" },
+            { name: "Pelabuhan Ende", coords: [-8.8489, 121.6589], type: "⚓", desc: "Pelabuhan Laut Ende" },
+            { name: "Bandara H. Hasan Aroeboesman", coords: [-8.8497, 121.6608], type: "✈️", desc: "Bandar Udara Ende" },
+            { name: "Terminal Ende", coords: [-8.8420, 121.6600], type: "🚌", desc: "Terminal Bus Ende" },
+            { name: "Puskesmas Paupire", coords: [-8.8400, 121.6580], type: "🏥", desc: "Puskesmas" },
+            { name: "Kantor Bupati Ende", coords: [-8.8438, 121.6620], type: "🏛️", desc: "Kantor Pemerintahan" }
+        ];
+
+        // Objek Wisata
+        const wisataData = [
+            { name: "Danau Kelimutu", coords: [-8.7667, 121.8167], type: "🌊", desc: "Danau Tiga Warna yang Terkenal" },
+            { name: "Pantai Penggajawa (Blue Stone Beach)", coords: [-8.8598, 121.6156], type: "🏖️", desc: "Pantai dengan Batu Biru" },
+            { name: "Gunung Meja", coords: [-8.8156, 121.6294], type: "⛰️", desc: "Bukit dengan Pemandangan Kota Ende" },
+            { name: "Rumah Pengasingan Bung Karno", coords: [-8.8425, 121.6595], type: "🏛️", desc: "Situs Sejarah" },
+            { name: "Pantai Mbu'u", coords: [-8.8100, 121.6000], type: "🏖️", desc: "Pantai Alami" },
+            { name: "Air Terjun Murundao", coords: [-8.7200, 121.7400], type: "💦", desc: "Air Terjun Alami" },
+            { name: "Wologai Traditional Village", coords: [-8.7300, 121.6400], type: "🏘️", desc: "Desa Adat Tradisional" }
+        ];
+
+        const markers = {
+            kecamatan: [],
+            desa: [],
+            fasilitas: [],
+            wisata: []
+        };
+
+        // Tambahkan marker kecamatan
+        kecamatanData.forEach(kec => {
+            const marker = L.marker(kec.coords, {
+                icon: L.divIcon({
+                    html: '<div style="background: #667eea; color: white; padding: 5px 10px; border-radius: 15px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">' + kec.icon + ' ' + kec.name + '</div>',
+                    className: 'custom-div-icon',
+                    iconSize: [100, 30],
+                    iconAnchor: [50, 15]
+                })
+            }).addTo(map);
+            
+            let desaList = kec.desa.map(d => '• ' + d).join('<br>');
+            marker.bindPopup(`
+                <div class="popup-title">${kec.icon} Kecamatan ${kec.name}</div>
+                <div class="popup-info">
+                    <strong>Beberapa Desa/Kelurahan:</strong><br>
+                    ${desaList}
+                </div>
+            `);
+            markers.kecamatan.push(marker);
+        });
+
+        // Tambahkan marker desa (sampel desa utama)
+        kecamatanData.forEach((kec, idx) => {
+            kec.desa.forEach((desa, desaIdx) => {
+                const offset = 0.01;
+                const coords = [
+                    kec.coords[0] + (Math.random() - 0.5) * offset * 2,
+                    kec.coords[1] + (Math.random() - 0.5) * offset * 2
+                ];
+                const marker = L.circleMarker(coords, {
+                    radius: 5,
+                    fillColor: "#764ba2",
+                    color: "#fff",
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <div class="popup-title">🏘️ ${desa}</div>
+                    <div class="popup-info">
+                        Kecamatan: ${kec.name}<br>
+                        Koordinat: ${coords[0].toFixed(4)}, ${coords[1].toFixed(4)}
+                    </div>
+                `);
+                markers.desa.push(marker);
+            });
+        });
+
+        // Tambahkan marker fasilitas
+        fasilitasData.forEach(fas => {
+            const marker = L.marker(fas.coords).addTo(map);
+            marker.bindPopup(`
+                <div class="popup-title">${fas.type} ${fas.name}</div>
+                <div class="popup-info">${fas.desc}</div>
+            `);
+            markers.fasilitas.push(marker);
+        });
+
+        // Tambahkan marker wisata
+        wisataData.forEach(wis => {
+            const marker = L.marker(wis.coords).addTo(map);
+            marker.bindPopup(`
+                <div class="popup-title">${wis.type} ${wis.name}</div>
+                <div class="popup-info">${wis.desc}</div>
+            `);
+            markers.wisata.push(marker);
+        });
+
+        // Populate kecamatan list
+        const kecList = document.getElementById('kecamatanList');
+        kecamatanData.forEach((kec, idx) => {
+            const item = document.createElement('div');
+            item.className = 'location-item';
+            item.textContent = kec.icon + ' ' + kec.name;
+            item.onclick = () => {
+                map.setView(kec.coords, 13);
+                markers.kecamatan[idx].openPopup();
+            };
+            kecList.appendChild(item);
+        });
+
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+        
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            searchResults.innerHTML = '';
+            
+            if (query.length < 2) return;
+            
+            const allLocations = [
+                ...kecamatanData.map(k => ({ name: k.name, coords: k.coords, type: 'Kecamatan' })),
+                ...fasilitasData.map(f => ({ name: f.name, coords: f.coords, type: f.type })),
+                ...wisataData.map(w => ({ name: w.name, coords: w.coords, type: w.type }))
+            ];
+            
+            const results = allLocations.filter(loc => 
+                loc.name.toLowerCase().includes(query)
+            ).slice(0, 10);
+            
+            results.forEach(result => {
+                const item = document.createElement('div');
+                item.className = 'location-item';
+                item.textContent = result.type + ' ' + result.name;
+                item.onclick = () => {
+                    map.setView(result.coords, 14);
+                    searchInput.value = '';
+                    searchResults.innerHTML = '';
+                };
+                searchResults.appendChild(item);
+            });
+        });
+
+        // Filter controls
+        document.getElementById('showKecamatan').addEventListener('change', (e) => {
+            markers.kecamatan.forEach(m => {
+                if (e.target.checked) map.addLayer(m);
+                else map.removeLayer(m);
+            });
+        });
+
+        document.getElementById('showDesa').addEventListener('change', (e) => {
+            markers.desa.forEach(m => {
+                if (e.target.checked) map.addLayer(m);
+                else map.removeLayer(m);
+            });
+        });
+
+        document.getElementById('showFasilitas').addEventListener('change', (e) => {
+            markers.fasilitas.forEach(m => {
+                if (e.target.checked) map.addLayer(m);
+                else map.removeLayer(m);
+            });
+        });
+
+        document.getElementById('showWisata').addEventListener('change', (e) => {
+            markers.wisata.forEach(m => {
+                if (e.target.checked) map.addLayer(m);
+                else map.removeLayer(m);
+            });
+        });
+
+        function resetView() {
+            map.setView(endeCenter, 10);
+        }
+
+        function toggleLayer() {
+            if (currentLayer === streetLayer) {
+                map.removeLayer(streetLayer);
+                satelliteLayer.addTo(map);
+                currentLayer = satelliteLayer;
+            } else {
+                map.removeLayer(satelliteLayer);
+                streetLayer.addTo(map);
+                currentLayer = streetLayer;
+            }
+        }
+
+        let trafficLayer = null;
+        function toggleTraffic() {
+            if (trafficLayer) {
+                map.removeLayer(trafficLayer);
+                trafficLayer = null;
+            } else {
+                trafficLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    opacity: 0.7
+                }).addTo(map);
+            }
+        }
+
+        L.control.scale({ imperial: false, metric: true }).addTo(map);
+    </script>
+</body>
+</html>
